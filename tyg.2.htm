@@ -1,0 +1,3233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Inspira - Мессенджер</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --primary: #5E5CE6;
+            --primary-light: #7D7AFF;
+            --primary-dark: #4A48B8;
+            --background: #F2F2F7;
+            --surface: #FFFFFF;
+            --text-primary: #1C1C1E;
+            --text-secondary: #8E8E93;
+            --border: #C6C6C8;
+            --success: #30D158;
+            --warning: #FF9F0A;
+            --error: #FF453A;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --radius: 16px;
+            --radius-small: 12px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        [data-theme="dark"] {
+            --background: #1C1C1E;
+            --surface: #2C2C2E;
+            --text-primary: #FFFFFF;
+            --text-secondary: #8E8E93;
+            --border: #38383A;
+            --primary: #7D7AFF;
+            --primary-light: #8B88FF;
+            --primary-dark: #6A68E0;
+        }
+
+        body {
+            background: var(--background);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            position: fixed;
+        }
+
+        .app-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            max-width: 100%;
+            margin: 0 auto;
+            overflow: hidden;
+        }
+
+        /* Навигация */
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            height: 60px;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 100;
+        }
+
+        .nav-title {
+            font-size: 18px;
+            font-weight: 600;
+            text-align: center;
+            flex: 1;
+        }
+
+        .nav-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            color: var(--primary);
+            border: none;
+            background: transparent;
+        }
+
+        .nav-icon:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+
+        .nav-icon:hover {
+            background: var(--background);
+        }
+
+        .nav-icon-spacer {
+            width: 40px;
+            height: 40px;
+            visibility: hidden;
+        }
+
+        /* Экран */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--surface);
+            transform: translateX(100%);
+            opacity: 0;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .screen.active {
+            transform: translateX(0);
+            opacity: 1;
+            z-index: 20;
+        }
+
+        .screen.back {
+            transform: translateX(-100%);
+        }
+
+        .screen-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            background: var(--background);
+        }
+
+        .screen-content.white {
+            background: var(--surface);
+        }
+
+        .form-section {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 40px 24px;
+            flex: 1;
+        }
+
+        /* Кнопки */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px 24px;
+            border-radius: var(--radius);
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            text-decoration: none;
+            width: 100%;
+            gap: 8px;
+        }
+
+        .btn:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            box-shadow: 0 4px 12px rgba(94, 92, 230, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(94, 92, 230, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: var(--surface);
+            color: var(--primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-link {
+            background: transparent;
+            color: var(--primary);
+            padding: 8px 0;
+            width: auto;
+        }
+
+        .btn-icon {
+            width: 48px;
+            height: 48px;
+            padding: 0;
+            border-radius: 50%;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* Формы */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 16px;
+            transition: var(--transition);
+            background: var(--surface);
+            color: var(--text-primary);
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(94, 92, 230, 0.1);
+        }
+
+        .error-message {
+            color: var(--error);
+            font-size: 14px;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .input-error {
+            border-color: var(--error) !important;
+        }
+
+        /* Аватар */
+        .avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: var(--background);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            overflow: hidden;
+            border: 3px solid var(--surface);
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            position: relative;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .avatar-small {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--background);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        /* Списки */
+        .list-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            margin-bottom: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .list-item {
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            gap: 12px;
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: left;
+        }
+
+        .list-item:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: -2px;
+        }
+
+        .list-item:hover {
+            background: var(--background);
+        }
+
+        .list-item + .list-item {
+            border-top: 1px solid var(--border);
+        }
+
+        .list-item.has-arrow::after {
+            content: '›';
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 20px;
+        }
+
+        .list-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .list-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .list-description {
+            color: var(--text-secondary);
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .list-right-element {
+            font-size: 12px;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        /* FAB */
+        .fab {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(94, 92, 230, 0.4);
+            transition: var(--transition);
+            z-index: 1000;
+            border: none;
+        }
+
+        .fab:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+
+        .fab:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 24px rgba(94, 92, 230, 0.5);
+        }
+
+        /* Панель действий */
+        .action-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition);
+            z-index: 999;
+        }
+
+        .action-backdrop.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .action-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: var(--surface);
+            border-radius: var(--radius) var(--radius) 0 0;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+            transform: translateY(100%);
+            transition: var(--transition);
+            z-index: 1000;
+            padding: 20px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .action-panel.active {
+            transform: translateY(0);
+        }
+
+        /* Чат */
+        .chat-messages {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: var(--radius);
+            position: relative;
+            animation: messageAppear 0.3s ease-out;
+            word-wrap: break-word;
+        }
+
+        @keyframes messageAppear {
+            from { 
+                opacity: 0; 
+                transform: translateY(10px) scale(0.95); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0) scale(1); 
+            }
+        }
+
+        .message.incoming {
+            background: var(--surface);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.outgoing {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-time {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-top: 4px;
+            text-align: right;
+        }
+
+        .chat-input {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .chat-input input {
+            flex: 1;
+            margin: 0;
+            border: none;
+            background: var(--background);
+            border-radius: 20px;
+            padding: 12px 16px;
+            min-height: 44px;
+            resize: none;
+        }
+
+        .chat-input input:focus {
+            box-shadow: none;
+        }
+
+        /* Контекстное меню сообщений */
+        .message-context-menu {
+            position: fixed;
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            z-index: 10000;
+            min-width: 200px;
+            display: none;
+        }
+
+        .message-context-menu.active {
+            display: block;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        .context-menu-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .context-menu-item:hover {
+            background: var(--background);
+        }
+
+        .context-menu-item:first-child {
+            border-radius: var(--radius) var(--radius) 0 0;
+        }
+
+        .context-menu-item:last-child {
+            border-radius: 0 0 var(--radius) var(--radius);
+        }
+
+        /* Панель вложений */
+        .attachments-panel {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            z-index: 1001;
+            display: none;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            max-width: 90vw;
+        }
+
+        .attachments-panel.active {
+            display: grid;
+            transform: translateX(-50%) translateY(0);
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        .attachment-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 16px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .attachment-item:hover {
+            background: var(--background);
+        }
+
+        .attachment-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        /* Пустое состояние */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 40px 20px;
+            height: 100%;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        /* Уведомления */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--surface);
+            color: var(--text-primary);
+            padding: 12px 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            z-index: 2000;
+            transition: var(--transition);
+            opacity: 0;
+            max-width: 90%;
+            text-align: center;
+        }
+
+        .toast.active {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast.success {
+            background: var(--success);
+            color: white;
+        }
+
+        .toast.error {
+            background: var(--error);
+            color: white;
+        }
+
+        /* Загрузка */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top: 2px solid currentColor;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Адаптивность */
+        @media (max-width: 320px) {
+            .screen-content {
+                padding: 12px;
+            }
+            
+            .form-section {
+                padding: 20px 16px;
+            }
+            
+            .nav {
+                padding: 8px 12px;
+            }
+            
+            .attachments-panel {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (min-width: 768px) {
+            .app-container {
+                max-width: 800px;
+                height: 90vh;
+                margin: 5vh auto;
+                border-radius: var(--radius);
+                box-shadow: var(--shadow);
+                overflow: hidden;
+            }
+
+            .screen-content {
+                padding: 24px;
+            }
+
+            .chat-messages {
+                padding: 24px;
+            }
+            
+            .form-section {
+                padding: 60px 40px;
+            }
+        }
+
+        /* Анимации */
+        .fade-in { 
+            animation: fadeIn 0.3s ease-out; 
+        }
+        
+        @keyframes fadeIn {
+            from { 
+                opacity: 0; 
+                transform: translateY(20px); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0); 
+            }
+        }
+
+        .slide-in-right { 
+            animation: slideInRight 0.3s ease-out; 
+        }
+        
+        @keyframes slideInRight {
+            from { 
+                opacity: 0; 
+                transform: translateX(30px); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateX(0); 
+            }
+        }
+
+        /* Иконки */
+        .icon-bg {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .bg-blue { background: rgba(94, 92, 230, 0.1); color: var(--primary); }
+        .bg-green { background: rgba(48, 209, 88, 0.1); color: var(--success); }
+        .bg-yellow { background: rgba(255, 159, 10, 0.1); color: var(--warning); }
+        .bg-red { background: rgba(255, 69, 58, 0.1); color: var(--error); }
+        .bg-purple { background: rgba(138, 43, 226, 0.1); color: #8A2BE2; }
+
+        /* Селекторы и переключатели */
+        .selector {
+            display: flex;
+            background: var(--background);
+            border-radius: var(--radius);
+            padding: 4px;
+            margin-bottom: 20px;
+        }
+
+        .selector-option {
+            flex: 1;
+            padding: 12px 16px;
+            text-align: center;
+            cursor: pointer;
+            border-radius: var(--radius-small);
+            transition: var(--transition);
+        }
+
+        .selector-option.active {
+            background: var(--surface);
+            box-shadow: var(--shadow);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--border);
+            transition: var(--transition);
+            border-radius: 24px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: var(--transition);
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: var(--primary);
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(20px);
+        }
+
+        /* Скрытые элементы */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* Скроллбар */
+        .screen-content::-webkit-scrollbar,
+        .chat-messages::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .screen-content::-webkit-scrollbar-track,
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .screen-content::-webkit-scrollbar-thumb,
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 2px;
+        }
+
+        /* Статистика канала */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--background);
+            padding: 16px;
+            border-radius: var(--radius);
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Все экраны -->
+        <div class="screen active" id="registration-screen">
+            <div class="screen-content white form-section">
+                <div class="fade-in">
+                    <h1 style="font-size: 32px; text-align: center; margin-bottom: 8px; background: linear-gradient(135deg, var(--primary), var(--primary-light)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Inspira</h1>
+                    <p style="text-align: center; color: var(--text-secondary); margin-bottom: 40px;">Мессенджер для вдохновения и свободного общения</p>
+                    
+                    <div class="form-group">
+                        <label for="phone">Номер телефона</label>
+                        <input type="tel" id="phone" placeholder="+7 (999) 999-99-99" pattern="\+7\s?\(?\d{3}\)?\s?\d{3}-?\d{2}-?\d{2}" required>
+                        <div class="error-message" id="phone-error"></div>
+                    </div>
+
+                    <button class="btn btn-primary" id="continue-btn">
+                        <span>Продолжить</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+
+                    <p style="text-align: center; margin-top: 24px; font-size: 14px; color: var(--text-secondary);">
+                        Нажимая «Продолжить», вы соглашаетесь с <a href="#" style="color: var(--primary);" onclick="showToast('Условия использования скоро будут доступны')">условиями использования</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран подтверждения -->
+        <div class="screen" id="verification-screen">
+            <div class="nav">
+                <button class="nav-icon" data-back="registration-screen" aria-label="Назад">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="nav-title">Подтверждение номера</div>
+                <div class="nav-icon-spacer"></div>
+            </div>
+            <div class="screen-content white form-section">
+                <div class="fade-in">
+                    <h2 style="text-align: center; margin-bottom: 8px;">Проверьте SMS</h2>
+                    <p style="text-align: center; color: var(--text-secondary); margin-bottom: 40px;">Мы отправили 6-значный код на указанный номер</p>
+                    
+                    <div class="form-group">
+                        <label for="code">Код подтверждения</label>
+                        <input type="text" id="code" placeholder="Введите код" maxlength="6" pattern="[0-9]{6}" required>
+                        <div class="error-message" id="code-error"></div>
+                    </div>
+
+                    <button class="btn btn-primary" id="verify-btn">
+                        <span>Подтвердить</span>
+                        <i class="fas fa-check"></i>
+                    </button>
+
+                    <button class="btn btn-link" id="resend-code">
+                        <span>Отправить код повторно</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран профиля -->
+        <div class="screen" id="profile-screen">
+            <div class="nav">
+                <button class="nav-icon" data-back="verification-screen" aria-label="Назад">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="nav-title">Создание профиля</div>
+                <div class="nav-icon-spacer"></div>
+            </div>
+            <div class="screen-content white form-section">
+                <div class="fade-in" style="text-align: center;">
+                    <div class="avatar" id="avatar-upload" role="button" aria-label="Загрузить аватар">
+                        <i class="fas fa-camera" style="font-size: 32px; color: var(--text-secondary);"></i>
+                        <input type="file" id="avatar-input" accept="image/*" style="display: none;">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="username">Имя пользователя</label>
+                        <input type="text" id="username" placeholder="Ваше имя в Inspira" minlength="2" required>
+                        <div class="error-message" id="username-error"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bio">О себе (необязательно)</label>
+                        <textarea id="bio" placeholder="Расскажите о себе..." rows="3"></textarea>
+                    </div>
+
+                    <button class="btn btn-primary" id="complete-profile">
+                        <span>Завершить регистрацию</span>
+                        <i class="fas fa-check"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Главный экран -->
+        <div class="screen" id="main-screen">
+            <div class="nav">
+                <button class="nav-icon" id="menu-btn" aria-label="Меню">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="nav-title">Чаты</div>
+                <button class="nav-icon" id="search-btn" aria-label="Поиск">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+
+            <div class="screen-content">
+                <div class="empty-state" id="empty-chats" style="display: none;">
+                    <i class="fas fa-comments"></i>
+                    <h3 style="margin-bottom: 8px;">Нет чатов</h3>
+                    <p>Начните общение, создав новый чат</p>
+                </div>
+
+                <div id="chats-list">
+                    <!-- Чаты будут добавляться динамически -->
+                </div>
+            </div>
+
+            <button class="fab" id="fab-btn" aria-label="Создать чат">
+                <i class="fas fa-plus"></i>
+            </button>
+        </div>
+
+        <!-- Экран меню -->
+        <div class="screen" id="menu-screen">
+            <div class="nav">
+                <button class="nav-icon" data-back="main-screen" aria-label="Назад">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="nav-title">Меню</div>
+                <button class="nav-icon" id="theme-toggle" aria-label="Переключить тему">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+
+            <div class="screen-content">
+                <div class="list-card">
+                    <button class="list-item has-arrow" id="profile-menu">
+                        <div class="avatar-small">
+                            <i class="fas fa-user" style="color: var(--primary);"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title" id="menu-username">Пользователь</div>
+                            <div class="list-description" id="menu-phone">+7 (999) 999-99-99</div>
+                        </div>
+                    </button>
+                </div>
+
+                <div class="list-card">
+                    <button class="list-item has-arrow" id="contacts-menu">
+                        <div class="icon-bg bg-blue">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Контакты</div>
+                            <div class="list-description">Управление контактами</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="wallet-menu">
+                        <div class="icon-bg bg-green">
+                            <i class="fas fa-wallet"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Кошелёк</div>
+                            <div class="list-description">InspiraCoin: <span id="wallet-balance">500</span> IC</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="favorites-menu">
+                        <div class="icon-bg bg-yellow">
+                            <i class="fas fa-star"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Избранное</div>
+                            <div class="list-description">Сохранённые сообщения</div>
+                        </div>
+                    </button>
+                </div>
+
+                <div class="list-card">
+                    <button class="list-item has-arrow" id="settings-menu">
+                        <div class="icon-bg bg-purple">
+                            <i class="fas fa-cog"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Настройки</div>
+                            <div class="list-description">Конфиденциальность, уведомления</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="help-menu">
+                        <div class="icon-bg bg-blue">
+                            <i class="fas fa-question-circle"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Помощь</div>
+                            <div class="list-description">FAQ и поддержка</div>
+                        </div>
+                    </button>
+                </div>
+
+                <div class="list-card">
+                    <button class="list-item" id="logout-menu">
+                        <div class="icon-bg bg-red">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title" style="color: var(--error);">Выйти</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран настроек -->
+        <div class="screen" id="settings-screen">
+            <div class="nav">
+                <button class="nav-icon" data-back="menu-screen" aria-label="Назад">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="nav-title">Настройки</div>
+                <div class="nav-icon-spacer"></div>
+            </div>
+
+            <div class="screen-content">
+                <div class="list-card">
+                    <button class="list-item has-arrow" id="privacy-settings-btn">
+                        <div class="icon-bg bg-red">
+                            <i class="fas fa-lock"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Конфиденциальность</div>
+                            <div class="list-description">Настройки приватности и безопасности</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="chat-settings-btn">
+                        <div class="icon-bg bg-blue">
+                            <i class="fas fa-comments"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Настройки чатов</div>
+                            <div class="list-description">Внешний вид и поведение чатов</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="notifications-settings-btn">
+                        <div class="icon-bg bg-yellow">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Уведомления</div>
+                            <div class="list-description">Настройка оповещений</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="language-settings-btn">
+                        <div class="icon-bg bg-green">
+                            <i class="fas fa-globe"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Язык</div>
+                            <div class="list-description">Выбор языка интерфейса</div>
+                        </div>
+                    </button>
+                </div>
+
+                <div class="list-card">
+                    <button class="list-item has-arrow" id="blacklist-settings-btn">
+                        <div class="icon-bg bg-red">
+                            <i class="fas fa-ban"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Чёрный список</div>
+                            <div class="list-description">Заблокированные пользователи</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="storage-settings-btn">
+                        <div class="icon-bg bg-purple">
+                            <i class="fas fa-database"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Хранилище и данные</div>
+                            <div class="list-description">Управление использованием памяти</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран конфиденциальности -->
+        <div class="screen" id="privacy-settings-screen">
+            <div class="nav">
+                <button class="nav-icon" data-back="settings-screen" aria-label="Назад">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="nav-title">Конфиденциальность</div>
+                <div class="nav-icon-spacer"></div>
+            </div>
+
+            <div class="screen-content">
+                <div class="list-card">
+                    <button class="list-item has-arrow" id="last-seen-privacy-btn">
+                        <div class="list-content">
+                            <div class="list-title">Время последнего посещения</div>
+                            <div class="list-description" id="last-seen-setting">Все</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="phone-privacy-btn">
+                        <div class="list-content">
+                            <div class="list-title">Номер телефона</div>
+                            <div class="list-description" id="phone-setting">Никто</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="photo-privacy-btn">
+                        <div class="list-content">
+                            <div class="list-title">Фотография профиля</div>
+                            <div class="list-description" id="photo-setting">Все</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="calls-privacy-btn">
+                        <div class="list-content">
+                            <div class="list-title">Кто может звонить</div>
+                            <div class="list-description" id="calls-setting">Все</div>
+                        </div>
+                    </button>
+                </div>
+
+                <div class="list-card">
+                    <div class="list-item">
+                        <div class="list-content">
+                            <div class="list-title">Скрыть номер телефона</div>
+                            <div class="list-description">Скрыть номер от незнакомцев</div>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="hide-phone-toggle">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="list-item">
+                        <div class="list-content">
+                            <div class="list-title">Двухэтапная аутентификация</div>
+                            <div class="list-description">Дополнительная защита аккаунта</div>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="two-factor-toggle">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="list-card">
+                    <button class="list-item has-arrow" id="security-policy-btn">
+                        <div class="icon-bg bg-blue">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Политика безопасности</div>
+                            <div class="list-description">Как мы защищаем ваши данные</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран настроек приватности -->
+        <div class="screen" id="privacy-option-screen">
+            <div class="nav">
+                <button class="nav-icon" data-back="privacy-settings-screen" aria-label="Назад">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="nav-title" id="privacy-option-title">Настройка приватности</div>
+                <div class="nav-icon-spacer"></div>
+            </div>
+
+            <div class="screen-content">
+                <div class="selector" id="privacy-selector">
+                    <div class="selector-option active" data-value="everybody">Все</div>
+                    <div class="selector-option" data-value="contacts">Только контакты</div>
+                    <div class="selector-option" data-value="nobody">Никто</div>
+                </div>
+
+                <div class="list-card">
+                    <div class="list-item">
+                        <div class="list-content">
+                            <div class="list-title">Все</div>
+                            <div class="list-description">Все пользователи Inspira</div>
+                        </div>
+                    </div>
+                    
+                    <div class="list-item">
+                        <div class="list-content">
+                            <div class="list-title">Только контакты</div>
+                            <div class="list-description">Люди из вашего списка контактов</div>
+                        </div>
+                    </div>
+                    
+                    <div class="list-item">
+                        <div class="list-content">
+                            <div class="list-title">Никто</div>
+                            <div class="list-description">Никто, кроме вас</div>
+                        </div>
+                    </div>
+                </div>
+
+                <p style="color: var(--text-secondary); font-size: 14px; margin-top: 20px; text-align: center;">
+                    Выберите, кто может видеть эту информацию
+                </p>
+            </div>
+        </div>
+
+        <!-- Экран языка -->
+        <div class="screen" id="language-screen">
+            <div class="nav">
+                <button class="nav-icon" data-back="settings-screen" aria-label="Назад">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="nav-title">Язык</div>
+                <div class="nav-icon-spacer"></div>
+            </div>
+
+            <div class="screen-content">
+                <div class="list-card">
+                    <div class="list-item">
+                        <div class="list-content">
+                            <div class="list-title">Русский</div>
+                            <div class="list-description">По умолчанию</div>
+                        </div>
+                        <i class="fas fa-check" style="color: var(--success);"></i>
+                    </div>
+                    
+                    <div class="list-item">
+                        <div class="list-content">
+                            <div class="list-title">English</div>
+                            <div class="list-description">English</div>
+                        </div>
+                    </div>
+                    
+                    <div class="list-item">
+                        <div class="list-content">
+                            <div class="list-title">Español</div>
+                            <div class="list-description">Spanish</div>
+                        </div>
+                    </div>
+                    
+                    <div class="list-item">
+                        <div class="list-content">
+                            <div class="list-title">Deutsch</div>
+                            <div class="list-description">German</div>
+                        </div>
+                    </div>
+                    
+                    <div class="list-item">
+                        <div class="list-content">
+                            <div class="list-title">Français</div>
+                            <div class="list-description">French</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран кошелька -->
+        <div class="screen" id="wallet-screen">
+            <div class="nav">
+                <button class="nav-icon" data-back="menu-screen" aria-label="Назад">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="nav-title">Кошелёк Inspira</div>
+                <div class="nav-icon-spacer"></div>
+            </div>
+
+            <div class="screen-content">
+                <div class="wallet-card" style="background: linear-gradient(45deg, var(--primary), var(--primary-light)); color: white; padding: 20px; border-radius: var(--radius); margin-bottom: 30px; box-shadow: var(--shadow); text-align: center;">
+                    <h3 style="margin-bottom: 10px; opacity: 0.9;">Ваш баланс</h3>
+                    <div style="font-size: 32px; font-weight: 700; margin-bottom: 15px;">500 IC</div>
+                    <div style="font-size: 14px; opacity: 0.8;">≈ $25.00 USD</div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number">+5%</div>
+                        <div class="stat-label">За неделю</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">+23%</div>
+                        <div class="stat-label">За месяц</div>
+                    </div>
+                </div>
+
+                <div class="list-card">
+                    <button class="list-item has-arrow" id="send-money-btn">
+                        <div class="icon-bg bg-green">
+                            <i class="fas fa-paper-plane"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Отправить</div>
+                            <div class="list-description">Перевод друзьям и контактам</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="receive-money-btn">
+                        <div class="icon-bg bg-blue">
+                            <i class="fas fa-qrcode"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Получить</div>
+                            <div class="list-description">Показать QR-код для получения</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="exchange-btn">
+                        <div class="icon-bg bg-yellow">
+                            <i class="fas fa-exchange-alt"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Обмен</div>
+                            <div class="list-description">Биржа и конвертация валют</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="transaction-history-btn">
+                        <div class="icon-bg bg-purple">
+                            <i class="fas fa-history"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">История операций</div>
+                            <div class="list-description">Все ваши транзакции</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран редактирования профиля -->
+        <div class="screen" id="edit-profile-screen">
+            <div class="nav">
+                <button class="nav-icon" data-back="menu-screen" aria-label="Назад">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="nav-title">Редактировать профиль</div>
+                <div class="nav-icon-spacer"></div>
+            </div>
+
+            <div class="screen-content">
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <div class="avatar" id="edit-avatar-upload">
+                        <i class="fas fa-camera" style="font-size: 32px; color: var(--text-secondary);"></i>
+                        <input type="file" id="edit-avatar-input" accept="image/*" style="display: none;">
+                    </div>
+                    <p style="color: var(--text-secondary); margin-top: 10px;">Нажмите для изменения фото</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="edit-username">Имя пользователя</label>
+                    <input type="text" id="edit-username" placeholder="Ваше имя в Inspira">
+                </div>
+
+                <div class="form-group">
+                    <label for="edit-bio">О себе</label>
+                    <textarea id="edit-bio" placeholder="Расскажите о себе..." rows="3"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="profile-music">Фоновая музыка</label>
+                    <select id="profile-music">
+                        <option value="">Без музыки</option>
+                        <option value="chill">Chill Lo-Fi</option>
+                        <option value="ambient">Ambient Space</option>
+                        <option value="nature">Звуки природы</option>
+                        <option value="custom">Загрузить свою</option>
+                    </select>
+                </div>
+
+                <div class="list-card">
+                    <button class="list-item has-arrow" id="add-channel-btn">
+                        <div class="icon-bg bg-blue">
+                            <i class="fas fa-broadcast-tower"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Добавить канал</div>
+                            <div class="list-description">Привязать ваш канал к профилю</div>
+                        </div>
+                    </button>
+                </div>
+
+                <button class="btn btn-primary" id="save-profile-btn" style="margin-top: 20px;">
+                    <span>Сохранить изменения</span>
+                    <i class="fas fa-check"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Экран создания канала -->
+        <div class="screen" id="create-channel-screen">
+            <div class="nav">
+                <button class="nav-icon" data-back="edit-profile-screen" aria-label="Назад">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="nav-title">Создать канал</div>
+                <div class="nav-icon-spacer"></div>
+            </div>
+
+            <div class="screen-content">
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <div class="avatar" id="channel-avatar-upload">
+                        <i class="fas fa-camera" style="font-size: 32px; color: var(--text-secondary);"></i>
+                        <input type="file" id="channel-avatar-input" accept="image/*" style="display: none;">
+                    </div>
+                    <p style="color: var(--text-secondary); margin-top: 10px;">Фотография канала</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="channel-name">Название канала</label>
+                    <input type="text" id="channel-name" placeholder="Введите название канала">
+                </div>
+
+                <div class="form-group">
+                    <label for="channel-username">Юзернейм канала</label>
+                    <input type="text" id="channel-username" placeholder="@username">
+                </div>
+
+                <div class="form-group">
+                    <label for="channel-description">Описание канала</label>
+                    <textarea id="channel-description" placeholder="Опишите ваш канал..." rows="3"></textarea>
+                </div>
+
+                <div class="list-card">
+                    <div class="list-item">
+                        <div class="list-content">
+                            <div class="list-title">Только владелец может публиковать</div>
+                            <div class="list-description">Только вы можете отправлять сообщения</div>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="channel-owner-only" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="list-item">
+                        <div class="list-content">
+                            <div class="list-title">Разрешить комментарии</div>
+                            <div class="list-description">Подписчики могут комментировать посты</div>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="channel-comments" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="create-channel-final-btn" style="margin-top: 20px;">
+                    <span>Создать канал</span>
+                    <i class="fas fa-check"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Экран профиля канала -->
+        <div class="screen" id="channel-profile-screen">
+            <div class="nav">
+                <button class="nav-icon" data-back="edit-profile-screen" aria-label="Назад">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="nav-title">Профиль канала</div>
+                <div class="nav-icon" id="channel-edit-btn">
+                    <i class="fas fa-edit"></i>
+                </div>
+            </div>
+
+            <div class="screen-content">
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <div class="avatar" style="width: 150px; height: 150px; margin: 0 auto 15px;">
+                        <i class="fas fa-broadcast-tower" style="font-size: 48px; color: var(--primary);"></i>
+                    </div>
+                    <h2 style="margin-bottom: 5px;" id="channel-profile-name">Мой канал</h2>
+                    <p style="color: var(--text-secondary);" id="channel-profile-username">@mychannel</p>
+                    <p style="margin-top: 10px; color: var(--text-secondary);" id="channel-profile-description">Описание канала появится здесь</p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number" id="channel-subscribers">0</div>
+                        <div class="stat-label">Подписчики</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="channel-posts">0</div>
+                        <div class="stat-label">Публикации</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="channel-views">0</div>
+                        <div class="stat-label">Просмотры</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number" id="channel-engagement">0%</div>
+                        <div class="stat-label">Вовлечённость</div>
+                    </div>
+                </div>
+
+                <div class="list-card">
+                    <button class="list-item has-arrow" id="channel-statistics-btn">
+                        <div class="icon-bg bg-blue">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Статистика</div>
+                            <div class="list-description">Подробная аналитика канала</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="channel-admins-btn">
+                        <div class="icon-bg bg-green">
+                            <i class="fas fa-user-shield"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Администраторы</div>
+                            <div class="list-description">Управление администраторами</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="channel-permissions-btn">
+                        <div class="icon-bg bg-yellow">
+                            <i class="fas fa-cog"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Разрешения</div>
+                            <div class="list-description">Настройки прав доступа</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="channel-recent-actions-btn">
+                        <div class="icon-bg bg-purple">
+                            <i class="fas fa-history"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Недавние действия</div>
+                            <div class="list-description">История действий в канале</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран создания бота -->
+        <div class="screen" id="create-bot-screen">
+            <div class="nav">
+                <button class="nav-icon" data-back="main-screen" aria-label="Назад">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="nav-title">Создать бота</div>
+                <div class="nav-icon-spacer"></div>
+            </div>
+
+            <div class="screen-content">
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <div class="avatar" id="bot-avatar-upload">
+                        <i class="fas fa-robot" style="font-size: 32px; color: var(--text-secondary);"></i>
+                        <input type="file" id="bot-avatar-input" accept="image/*" style="display: none;">
+                    </div>
+                    <p style="color: var(--text-secondary); margin-top: 10px;">Фотография бота</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="bot-name">Имя бота</label>
+                    <input type="text" id="bot-name" placeholder="Введите имя бота">
+                </div>
+
+                <div class="form-group">
+                    <label for="bot-username">Юзернейм бота</label>
+                    <input type="text" id="bot-username" placeholder="@username_bot">
+                </div>
+
+                <div class="form-group">
+                    <label for="bot-description">Описание бота</label>
+                    <textarea id="bot-description" placeholder="Опишите функционал бота..." rows="3"></textarea>
+                </div>
+
+                <div class="list-card">
+                    <div class="list-item">
+                        <div class="list-content">
+                            <div class="list-title">Токен бота</div>
+                            <div class="list-description" id="bot-token-display">Сгенерируется после создания</div>
+                        </div>
+                        <button class="nav-icon" id="copy-bot-token">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <p style="color: var(--text-secondary); font-size: 14px; margin: 20px 0; text-align: center;">
+                    Используйте этот токен для подключения бота через API
+                </p>
+
+                <button class="btn btn-primary" id="create-bot-final-btn">
+                    <span>Создать бота</span>
+                    <i class="fas fa-robot"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Экран чата -->
+        <div class="screen" id="chat-screen">
+            <div class="nav">
+                <button class="nav-icon" data-back="main-screen" aria-label="Назад к чатам">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="avatar-small" style="margin-right: 12px;">
+                    <i class="fas fa-user" style="color: var(--primary);"></i>
+                </div>
+                <div class="nav-title" style="flex: 1; text-align: left;" id="chat-title">Чат</div>
+                <button class="nav-icon" id="chat-info-btn" aria-label="Информация о чате">
+                    <i class="fas fa-info-circle"></i>
+                </button>
+            </div>
+
+            <div class="screen-content" style="padding: 0; display: flex; flex-direction: column;">
+                <div class="chat-messages" id="chat-messages">
+                    <!-- Сообщения будут добавляться динамически -->
+                </div>
+                
+                <div class="chat-input">
+                    <button class="nav-icon" id="attach-btn" aria-label="Прикрепить файл">
+                        <i class="fas fa-plus-circle"></i>
+                    </button>
+                    <input type="text" id="message-input" placeholder="Введите сообщение..." aria-label="Ввод сообщения">
+                    <button class="nav-icon" id="send-btn" aria-label="Отправить сообщение">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран профиля собеседника -->
+        <div class="screen" id="contact-profile-screen">
+            <div class="nav">
+                <button class="nav-icon" data-back="chat-screen" aria-label="Назад">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="nav-title">Профиль</div>
+                <div class="nav-icon-spacer"></div>
+            </div>
+
+            <div class="screen-content">
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <div class="avatar" style="width: 150px; height: 150px; margin: 0 auto 15px;">
+                        <i class="fas fa-user" style="font-size: 48px; color: var(--primary);"></i>
+                    </div>
+                    <h2 style="margin-bottom: 5px;" id="contact-profile-name">Собеседник</h2>
+                    <p style="color: var(--text-secondary);" id="contact-profile-username">@username</p>
+                    <p style="color: var(--text-secondary); margin-top: 5px;" id="contact-profile-phone">+7 (999) 999-99-99</p>
+                    <p style="margin-top: 10px; color: var(--text-secondary);" id="contact-profile-bio">Описание профиля</p>
+                </div>
+
+                <div class="list-card">
+                    <button class="list-item has-arrow" id="shared-media-btn">
+                        <div class="icon-bg bg-blue">
+                            <i class="fas fa-photo-video"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Общие медиа</div>
+                            <div class="list-description">Фото, видео и файлы</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item has-arrow" id="contact-groups-btn">
+                        <div class="icon-bg bg-green">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">Общие группы</div>
+                            <div class="list-description">Группы с этим пользователем</div>
+                        </div>
+                    </button>
+                </div>
+
+                <div class="list-card">
+                    <button class="list-item" id="block-contact-btn">
+                        <div class="icon-bg bg-red">
+                            <i class="fas fa-ban"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title" style="color: var(--error);">Заблокировать</div>
+                            <div class="list-description">Заблокировать пользователя</div>
+                        </div>
+                    </button>
+                    
+                    <button class="list-item" id="report-contact-btn">
+                        <div class="icon-bg bg-yellow">
+                            <i class="fas fa-flag"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title" style="color: var(--warning);">Пожаловаться</div>
+                            <div class="list-description">Сообщить о нарушении</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран поиска -->
+        <div class="screen" id="search-screen">
+            <div class="nav">
+                <button class="nav-icon" data-back="main-screen" aria-label="Назад">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div class="nav-title">Поиск</div>
+                <div class="nav-icon-spacer"></div>
+            </div>
+            
+            <div class="screen-content white">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <input type="text" id="search-input" placeholder="Поиск чатов, контактов, сообщений..." aria-label="Поиск">
+                </div>
+                
+                <div id="search-results">
+                    <!-- Результаты поиска -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Панель действий -->
+        <div class="action-backdrop" id="action-backdrop"></div>
+        <div class="action-panel" id="action-panel">
+            <h3 style="margin-bottom: 20px;">Создать</h3>
+            
+            <button class="list-item" id="create-chat-btn">
+                <div class="icon-bg bg-blue">
+                    <i class="fas fa-comment"></i>
+                </div>
+                <div class="list-content">
+                    <div class="list-title">Новый чат</div>
+                    <div class="list-description">Начать диалог с контактом</div>
+                </div>
+            </button>
+            
+            <button class="list-item" id="create-group-btn">
+                <div class="icon-bg bg-green">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="list-content">
+                    <div class="list-title">Новая группа</div>
+                    <div class="list-description">Создать групповой чат</div>
+                </div>
+            </button>
+            
+            <button class="list-item" id="create-channel-btn">
+                <div class="icon-bg bg-purple">
+                    <i class="fas fa-broadcast-tower"></i>
+                </div>
+                <div class="list-content">
+                    <div class="list-title">Новый канал</div>
+                    <div class="list-description">Создать канал для публикаций</div>
+                </div>
+            </button>
+            
+            <button class="list-item" id="create-bot-btn">
+                <div class="icon-bg bg-yellow">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="list-content">
+                    <div class="list-title">Новый бот</div>
+                    <div class="list-description">Создать AI-бота</div>
+                </div>
+            </button>
+        </div>
+
+        <!-- Панель вложений -->
+        <div class="attachments-panel" id="attachments-panel">
+            <div class="attachment-item" data-type="photo">
+                <div class="attachment-icon bg-blue">
+                    <i class="fas fa-image"></i>
+                </div>
+                <span>Фото</span>
+            </div>
+            <div class="attachment-item" data-type="video">
+                <div class="attachment-icon bg-red">
+                    <i class="fas fa-video"></i>
+                </div>
+                <span>Видео</span>
+            </div>
+            <div class="attachment-item" data-type="file">
+                <div class="attachment-icon bg-green">
+                    <i class="fas fa-file"></i>
+                </div>
+                <span>Файл</span>
+            </div>
+            <div class="attachment-item" data-type="poll">
+                <div class="attachment-icon bg-yellow">
+                    <i class="fas fa-chart-pie"></i>
+                </div>
+                <span>Опрос</span>
+            </div>
+            <div class="attachment-item" data-type="location">
+                <div class="attachment-icon bg-purple">
+                    <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <span>Геолокация</span>
+            </div>
+            <div class="attachment-item" data-type="contact">
+                <div class="attachment-icon bg-blue">
+                    <i class="fas fa-user"></i>
+                </div>
+                <span>Контакт</span>
+            </div>
+            <div class="attachment-item" data-type="game">
+                <div class="attachment-icon bg-green">
+                    <i class="fas fa-gamepad"></i>
+                </div>
+                <span>Игра</span>
+            </div>
+            <div class="attachment-item" data-type="music">
+                <div class="attachment-icon bg-red">
+                    <i class="fas fa-music"></i>
+                </div>
+                <span>Музыка</span>
+            </div>
+        </div>
+
+        <!-- Контекстное меню сообщений -->
+        <div class="message-context-menu" id="message-context-menu">
+            <div class="context-menu-item" data-action="reply">
+                <i class="fas fa-reply"></i>
+                <span>Ответить</span>
+            </div>
+            <div class="context-menu-item" data-action="copy">
+                <i class="fas fa-copy"></i>
+                <span>Копировать</span>
+            </div>
+            <div class="context-menu-item" data-action="edit">
+                <i class="fas fa-edit"></i>
+                <span>Изменить</span>
+            </div>
+            <div class="context-menu-item" data-action="react">
+                <i class="fas fa-smile"></i>
+                <span>Реакция</span>
+            </div>
+            <div class="context-menu-item" data-action="forward">
+                <i class="fas fa-share"></i>
+                <span>Переслать</span>
+            </div>
+            <div class="context-menu-item" data-action="delete">
+                <i class="fas fa-trash"></i>
+                <span style="color: var(--error);">Удалить</span>
+            </div>
+        </div>
+
+        <!-- Уведомления -->
+        <div class="toast" id="toast" role="alert" aria-live="polite"></div>
+    </div>
+
+    <script>
+        // Состояние приложения
+        const state = {
+            currentScreen: 'registration-screen',
+            user: {
+                phone: '',
+                username: 'Пользователь',
+                bio: '',
+                avatar: null,
+                privacy: {
+                    lastSeen: 'everybody',
+                    phone: 'nobody',
+                    photo: 'everybody',
+                    calls: 'everybody',
+                    hidePhone: false,
+                    twoFactor: false
+                }
+            },
+            chats: [],
+            contacts: [],
+            currentChat: null,
+            theme: 'light',
+            messages: {},
+            currentPrivacySetting: null
+        };
+
+        // Элементы DOM
+        const screens = document.querySelectorAll('.screen');
+        const actionPanel = document.getElementById('action-panel');
+        const actionBackdrop = document.getElementById('action-backdrop');
+        const toast = document.getElementById('toast');
+        const attachmentsPanel = document.getElementById('attachments-panel');
+        const contextMenu = document.getElementById('message-context-menu');
+
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', function() {
+            initEventListeners();
+            loadFromStorage();
+            applyTheme();
+            
+            // Инициализируем демо-данные если нет сохраненных
+            if (state.chats.length === 0) {
+                initDemoData();
+            }
+        });
+
+        // Инициализация демо-данных
+        function initDemoData() {
+            const botChat = {
+                id: 'inspira-bot',
+                title: 'Inspira Бот',
+                type: 'chat',
+                lastMessage: 'Добро пожаловать в Inspira!',
+                timestamp: new Date(),
+                unread: 0
+            };
+            
+            state.chats.push(botChat);
+            state.messages['inspira-bot'] = [
+                {
+                    id: 1,
+                    sender: 'inspira-bot',
+                    text: 'Добро пожаловать в Inspira! Я ваш помощник.',
+                    timestamp: new Date(Date.now() - 300000),
+                    isOutgoing: false
+                },
+                {
+                    id: 2,
+                    sender: 'user',
+                    text: 'Привет!',
+                    timestamp: new Date(Date.now() - 240000),
+                    isOutgoing: true
+                },
+                {
+                    id: 3,
+                    sender: 'inspira-bot',
+                    text: 'Рад вас видеть! Как ваши дела?',
+                    timestamp: new Date(Date.now() - 180000),
+                    isOutgoing: false
+                }
+            ];
+            
+            saveToStorage();
+        }
+
+        // Инициализация обработчиков событий
+        function initEventListeners() {
+            // Навигация
+            document.querySelectorAll('[data-back]').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetScreen = e.currentTarget.getAttribute('data-back');
+                    showScreen(targetScreen);
+                });
+            });
+
+            // Регистрация
+            document.getElementById('continue-btn').addEventListener('click', handleContinue);
+            document.getElementById('verify-btn').addEventListener('click', handleVerify);
+            document.getElementById('resend-code').addEventListener('click', handleResendCode);
+            document.getElementById('complete-profile').addEventListener('click', handleCompleteProfile);
+
+            // Главный экран
+            document.getElementById('menu-btn').addEventListener('click', () => showScreen('menu-screen'));
+            document.getElementById('search-btn').addEventListener('click', () => showScreen('search-screen'));
+            document.getElementById('fab-btn').addEventListener('click', toggleActionPanel);
+            actionBackdrop.addEventListener('click', toggleActionPanel);
+
+            // Загрузка аватара
+            document.getElementById('avatar-upload').addEventListener('click', () => {
+                document.getElementById('avatar-input').click();
+            });
+            
+            document.getElementById('avatar-input').addEventListener('change', handleAvatarUpload);
+
+            // Меню
+            document.getElementById('profile-menu').addEventListener('click', () => showScreen('edit-profile-screen'));
+            document.getElementById('contacts-menu').addEventListener('click', () => showToast('Контакты скоро будут доступны', 'info'));
+            document.getElementById('wallet-menu').addEventListener('click', () => showScreen('wallet-screen'));
+            document.getElementById('favorites-menu').addEventListener('click', () => showToast('Избранное скоро будет доступно', 'info'));
+            document.getElementById('settings-menu').addEventListener('click', () => showScreen('settings-screen'));
+            document.getElementById('help-menu').addEventListener('click', () => {
+                state.currentChat = 'inspira-bot';
+                showScreen('chat-screen', 'Inspira Бот');
+            });
+            document.getElementById('logout-menu').addEventListener('click', handleLogout);
+            document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+
+            // Настройки
+            document.getElementById('privacy-settings-btn').addEventListener('click', () => showScreen('privacy-settings-screen'));
+            document.getElementById('chat-settings-btn').addEventListener('click', () => showToast('Настройки чатов скоро будут доступны', 'info'));
+            document.getElementById('notifications-settings-btn').addEventListener('click', () => showToast('Настройки уведомлений скоро будут доступны', 'info'));
+            document.getElementById('language-settings-btn').addEventListener('click', () => showScreen('language-screen'));
+            document.getElementById('blacklist-settings-btn').addEventListener('click', () => showToast('Чёрный список скоро будет доступен', 'info'));
+            document.getElementById('storage-settings-btn').addEventListener('click', () => showToast('Настройки хранилища скоро будут доступны', 'info'));
+
+            // Конфиденциальность
+            document.getElementById('last-seen-privacy-btn').addEventListener('click', () => openPrivacyOption('lastSeen', 'Время последнего посещения'));
+            document.getElementById('phone-privacy-btn').addEventListener('click', () => openPrivacyOption('phone', 'Номер телефона'));
+            document.getElementById('photo-privacy-btn').addEventListener('click', () => openPrivacyOption('photo', 'Фотография профиля'));
+            document.getElementById('calls-privacy-btn').addEventListener('click', () => openPrivacyOption('calls', 'Кто может звонить'));
+            document.getElementById('security-policy-btn').addEventListener('click', () => showToast('Политика безопасности скоро будет доступна', 'info'));
+
+            // Переключатели конфиденциальности
+            document.getElementById('hide-phone-toggle').addEventListener('change', (e) => {
+                state.user.privacy.hidePhone = e.target.checked;
+                saveToStorage();
+            });
+
+            document.getElementById('two-factor-toggle').addEventListener('change', (e) => {
+                state.user.privacy.twoFactor = e.target.checked;
+                saveToStorage();
+            });
+
+            // Селектор приватности
+            document.querySelectorAll('#privacy-selector .selector-option').forEach(option => {
+                option.addEventListener('click', (e) => {
+                    document.querySelectorAll('#privacy-selector .selector-option').forEach(opt => {
+                        opt.classList.remove('active');
+                    });
+                    e.target.classList.add('active');
+                    
+                    if (state.currentPrivacySetting) {
+                        state.user.privacy[state.currentPrivacySetting] = e.target.getAttribute('data-value');
+                        updatePrivacyDisplay();
+                        saveToStorage();
+                        showToast('Настройки сохранены', 'success');
+                    }
+                });
+            });
+
+            // Кошелёк
+            document.getElementById('send-money-btn').addEventListener('click', () => showToast('Отправка денег скоро будет доступна', 'info'));
+            document.getElementById('receive-money-btn').addEventListener('click', () => showToast('Получение денег скоро будет доступно', 'info'));
+            document.getElementById('exchange-btn').addEventListener('click', () => showToast('Обмен валют скоро будет доступен', 'info'));
+            document.getElementById('transaction-history-btn').addEventListener('click', () => showToast('История операций скоро будет доступна', 'info'));
+
+            // Редактирование профиля
+            document.getElementById('edit-avatar-upload').addEventListener('click', () => {
+                document.getElementById('edit-avatar-input').click();
+            });
+            
+            document.getElementById('edit-avatar-input').addEventListener('change', handleEditAvatarUpload);
+            document.getElementById('add-channel-btn').addEventListener('click', () => showScreen('create-channel-screen'));
+            document.getElementById('save-profile-btn').addEventListener('click', saveProfile);
+
+            // Создание канала
+            document.getElementById('channel-avatar-upload').addEventListener('click', () => {
+                document.getElementById('channel-avatar-input').click();
+            });
+            
+            document.getElementById('create-channel-final-btn').addEventListener('click', createChannel);
+
+            // Профиль канала
+            document.getElementById('channel-edit-btn').addEventListener('click', () => showScreen('create-channel-screen'));
+            document.getElementById('channel-statistics-btn').addEventListener('click', () => showToast('Статистика канала скоро будет доступна', 'info'));
+            document.getElementById('channel-admins-btn').addEventListener('click', () => showToast('Управление администраторами скоро будет доступно', 'info'));
+            document.getElementById('channel-permissions-btn').addEventListener('click', () => showToast('Настройки разрешений скоро будут доступны', 'info'));
+            document.getElementById('channel-recent-actions-btn').addEventListener('click', () => showToast('История действий скоро будет доступна', 'info'));
+
+            // Создание бота
+            document.getElementById('create-bot-btn').addEventListener('click', () => showScreen('create-bot-screen'));
+            document.getElementById('bot-avatar-upload').addEventListener('click', () => {
+                document.getElementById('bot-avatar-input').click();
+            });
+            
+            document.getElementById('copy-bot-token').addEventListener('click', copyBotToken);
+            document.getElementById('create-bot-final-btn').addEventListener('click', createBot);
+
+            // Чат
+            document.getElementById('send-btn').addEventListener('click', sendMessage);
+            document.getElementById('message-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') sendMessage();
+            });
+            document.getElementById('attach-btn').addEventListener('click', toggleAttachmentsPanel);
+            document.getElementById('chat-info-btn').addEventListener('click', () => showScreen('contact-profile-screen'));
+
+            // Вложения
+            document.querySelectorAll('.attachment-item').forEach(item => {
+                item.addEventListener('click', (e) => {
+                    const type = e.currentTarget.getAttribute('data-type');
+                    handleAttachment(type);
+                });
+            });
+
+            // Контекстное меню сообщений
+            document.querySelectorAll('.context-menu-item').forEach(item => {
+                item.addEventListener('click', (e) => {
+                    const action = e.currentTarget.getAttribute('data-action');
+                    handleMessageAction(action);
+                });
+            });
+
+            // Закрытие контекстного меню при клике вне его
+            document.addEventListener('click', (e) => {
+                if (!contextMenu.contains(e.target)) {
+                    contextMenu.classList.remove('active');
+                }
+            });
+
+            // Действия
+            document.getElementById('create-chat-btn').addEventListener('click', () => {
+                toggleActionPanel();
+                createNewChat();
+            });
+            document.getElementById('create-group-btn').addEventListener('click', () => {
+                toggleActionPanel();
+                showToast('Создание групп скоро будет доступно', 'info');
+            });
+            document.getElementById('create-channel-btn').addEventListener('click', () => {
+                toggleActionPanel();
+                showScreen('create-channel-screen');
+            });
+
+            // Валидация форм
+            document.getElementById('phone').addEventListener('input', formatPhone);
+            document.getElementById('code').addEventListener('input', validateCode);
+            document.getElementById('username').addEventListener('input', validateUsername);
+            
+            // Поиск
+            const searchInput = document.getElementById('search-input');
+            let searchTimeout;
+            searchInput.addEventListener('input', (e) => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    performSearch(e.target.value);
+                }, 300);
+            });
+
+            // Обработка жестов для мобильных
+            initTouchHandlers();
+
+            // Обработка кликов по сообщениям для контекстного меню
+            document.addEventListener('contextmenu', (e) => {
+                if (e.target.closest('.message')) {
+                    e.preventDefault();
+                    showContextMenu(e, e.target.closest('.message'));
+                }
+            });
+
+            // Долгое нажатие на мобильных
+            let touchTimer;
+            document.addEventListener('touchstart', (e) => {
+                if (e.target.closest('.message')) {
+                    touchTimer = setTimeout(() => {
+                        showContextMenu(e, e.target.closest('.message'));
+                    }, 500);
+                }
+            });
+
+            document.addEventListener('touchend', () => {
+                clearTimeout(touchTimer);
+            });
+        }
+
+        // Показать контекстное меню сообщения
+        function showContextMenu(event, messageElement) {
+            const rect = messageElement.getBoundingClientRect();
+            contextMenu.style.top = `${rect.top}px`;
+            contextMenu.style.left = `${rect.left}px`;
+            contextMenu.classList.add('active');
+            
+            // Сохраняем выбранное сообщение
+            contextMenu.currentMessage = messageElement;
+        }
+
+        // Обработка действий с сообщениями
+        function handleMessageAction(action) {
+            const messageElement = contextMenu.currentMessage;
+            if (!messageElement) return;
+
+            switch (action) {
+                case 'reply':
+                    showToast('Ответ на сообщение скоро будет доступен', 'info');
+                    break;
+                case 'copy':
+                    navigator.clipboard.writeText(messageElement.querySelector('.message-text').textContent);
+                    showToast('Сообщение скопировано', 'success');
+                    break;
+                case 'edit':
+                    showToast('Редактирование сообщения скоро будет доступно', 'info');
+                    break;
+                case 'react':
+                    showToast('Реакции скоро будут доступны', 'info');
+                    break;
+                case 'forward':
+                    showToast('Пересылка сообщений скоро будет доступна', 'info');
+                    break;
+                case 'delete':
+                    if (confirm('Удалить это сообщение?')) {
+                        messageElement.remove();
+                        showToast('Сообщение удалено', 'success');
+                    }
+                    break;
+            }
+            
+            contextMenu.classList.remove('active');
+        }
+
+        // Открытие настройки приватности
+        function openPrivacyOption(setting, title) {
+            state.currentPrivacySetting = setting;
+            document.getElementById('privacy-option-title').textContent = title;
+            
+            // Устанавливаем активную опцию
+            document.querySelectorAll('#privacy-selector .selector-option').forEach(option => {
+                option.classList.remove('active');
+                if (option.getAttribute('data-value') === state.user.privacy[setting]) {
+                    option.classList.add('active');
+                }
+            });
+            
+            showScreen('privacy-option-screen');
+        }
+
+        // Обновление отображения настроек приватности
+        function updatePrivacyDisplay() {
+            const settings = {
+                lastSeen: { element: 'last-seen-setting', texts: { everybody: 'Все', contacts: 'Только контакты', nobody: 'Никто' }},
+                phone: { element: 'phone-setting', texts: { everybody: 'Все', contacts: 'Только контакты', nobody: 'Никто' }},
+                photo: { element: 'photo-setting', texts: { everybody: 'Все', contacts: 'Только контакты', nobody: 'Никто' }},
+                calls: { element: 'calls-setting', texts: { everybody: 'Все', contacts: 'Только контакты', nobody: 'Никто' }}
+            };
+
+            for (const [key, config] of Object.entries(settings)) {
+                const element = document.getElementById(config.element);
+                if (element) {
+                    element.textContent = config.texts[state.user.privacy[key]] || 'Все';
+                }
+            }
+
+            // Обновляем переключатели
+            const hidePhoneToggle = document.getElementById('hide-phone-toggle');
+            const twoFactorToggle = document.getElementById('two-factor-toggle');
+            
+            if (hidePhoneToggle) hidePhoneToggle.checked = state.user.privacy.hidePhone;
+            if (twoFactorToggle) twoFactorToggle.checked = state.user.privacy.twoFactor;
+        }
+
+        // Создание канала
+        function createChannel() {
+            const name = document.getElementById('channel-name').value;
+            const username = document.getElementById('channel-username').value;
+            const description = document.getElementById('channel-description').value;
+
+            if (!name || !username) {
+                showToast('Заполните название и юзернейм канала', 'error');
+                return;
+            }
+
+            const channel = {
+                id: 'channel-' + Date.now(),
+                title: name,
+                username: username,
+                description: description,
+                type: 'channel',
+                subscribers: 0,
+                posts: 0,
+                views: 0,
+                engagement: '0%',
+                timestamp: new Date()
+            };
+
+            showToast(`Канал "${name}" создан успешно!`, 'success');
+            showScreen('channel-profile-screen');
+            
+            // Обновляем данные канала на экране профиля
+            document.getElementById('channel-profile-name').textContent = name;
+            document.getElementById('channel-profile-username').textContent = '@' + username;
+            document.getElementById('channel-profile-description').textContent = description;
+        }
+
+        // Создание бота
+        function createBot() {
+            const name = document.getElementById('bot-name').value;
+            const username = document.getElementById('bot-username').value;
+            const description = document.getElementById('bot-description').value;
+
+            if (!name || !username) {
+                showToast('Заполните имя и юзернейм бота', 'error');
+                return;
+            }
+
+            // Генерируем токен
+            const token = generateBotToken();
+            document.getElementById('bot-token-display').textContent = token;
+
+            showToast(`Бот "${name}" создан успешно! Токен скопирован.`, 'success');
+            
+            // Копируем токен в буфер обмена
+            navigator.clipboard.writeText(token);
+        }
+
+        // Генерация токена бота
+        function generateBotToken() {
+            return 'bot' + Math.random().toString(36).substr(2, 9) + Math.random().toString(36).substr(2, 9);
+        }
+
+        // Копирование токена бота
+        function copyBotToken() {
+            const token = document.getElementById('bot-token-display').textContent;
+            if (token && token !== 'Сгенерируется после создания') {
+                navigator.clipboard.writeText(token);
+                showToast('Токен скопирован', 'success');
+            }
+        }
+
+        // Сохранение профиля
+        function saveProfile() {
+            const username = document.getElementById('edit-username').value;
+            const bio = document.getElementById('edit-bio').value;
+            const music = document.getElementById('profile-music').value;
+
+            if (username) {
+                state.user.username = username;
+            }
+            if (bio !== undefined) {
+                state.user.bio = bio;
+            }
+
+            state.user.backgroundMusic = music;
+
+            updateMenuInfo();
+            saveToStorage();
+            showToast('Профиль сохранен', 'success');
+            showScreen('menu-screen');
+        }
+
+        // Загрузка аватара для редактирования
+        function handleEditAvatarUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                if (file.size > 5 * 1024 * 1024) {
+                    showToast('Файл слишком большой. Максимальный размер: 5MB', 'error');
+                    return;
+                }
+                
+                if (!file.type.startsWith('image/')) {
+                    showToast('Пожалуйста, выберите изображение', 'error');
+                    return;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const avatar = document.getElementById('edit-avatar-upload');
+                    avatar.innerHTML = `<img src="${event.target.result}" alt="Аватар пользователя">`;
+                    state.user.avatar = event.target.result;
+                    saveToStorage();
+                    showToast('Аватар успешно загружен', 'success');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Переключение панели вложений
+        function toggleAttachmentsPanel() {
+            attachmentsPanel.classList.toggle('active');
+        }
+
+        // Обработка вложений
+        function handleAttachment(type) {
+            toggleAttachmentsPanel();
+            
+            switch (type) {
+                case 'photo':
+                    showToast('Выбор фото скоро будет доступен', 'info');
+                    break;
+                case 'video':
+                    showToast('Выбор видео скоро будет доступен', 'info');
+                    break;
+                case 'file':
+                    showToast('Выбор файла скоро будет доступен', 'info');
+                    break;
+                case 'poll':
+                    showToast('Создание опроса скоро будет доступно', 'info');
+                    break;
+                case 'location':
+                    showToast('Отправка геолокации скоро будет доступна', 'info');
+                    break;
+                case 'contact':
+                    showToast('Отправка контакта скоро будет доступна', 'info');
+                    break;
+                case 'game':
+                    showToast('Игры скоро будут доступны', 'info');
+                    break;
+                case 'music':
+                    showToast('Отправка музыки скоро будет доступна', 'info');
+                    break;
+            }
+        }
+
+        // Инициализация обработки жестов
+        function initTouchHandlers() {
+            let startX = 0;
+            let startY = 0;
+            const minSwipeDistance = 50;
+
+            document.addEventListener('touchstart', (e) => {
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+            });
+
+            document.addEventListener('touchend', (e) => {
+                if (!startX || !startY) return;
+                
+                const endX = e.changedTouches[0].clientX;
+                const endY = e.changedTouches[0].clientY;
+                const diffX = startX - endX;
+                const diffY = startY - endY;
+                
+                // Горизонтальный свайп для возврата (только если не на начальном экране)
+                if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > minSwipeDistance) {
+                    if (diffX > 0 && state.currentScreen !== 'registration-screen') {
+                        // Свайп влево - возврат
+                        const currentScreen = document.querySelector('.screen.active');
+                        const backButton = currentScreen.querySelector('[data-back]');
+                        if (backButton) {
+                            backButton.click();
+                        }
+                    }
+                }
+                
+                startX = 0;
+                startY = 0;
+            });
+        }
+
+        // Показать экран
+        function showScreen(screenId, chatTitle = null) {
+            const currentScreenElement = document.querySelector('.screen.active');
+            const targetScreen = document.getElementById(screenId);
+            
+            if (currentScreenElement && targetScreen) {
+                // Анимация перехода
+                currentScreenElement.classList.add('back');
+                currentScreenElement.classList.remove('active');
+                
+                setTimeout(() => {
+                    targetScreen.classList.add('active');
+                    targetScreen.classList.remove('back');
+                    state.currentScreen = screenId;
+                    
+                    // Специальные действия для экранов
+                    if (screenId === 'main-screen') {
+                        renderChats();
+                    } else if (screenId === 'chat-screen') {
+                        if (chatTitle) {
+                            document.getElementById('chat-title').textContent = chatTitle;
+                        }
+                        renderMessages();
+                    } else if (screenId === 'menu-screen') {
+                        updateMenuInfo();
+                    } else if (screenId === 'search-screen') {
+                        document.getElementById('search-input').value = '';
+                        document.getElementById('search-results').innerHTML = '';
+                    } else if (screenId === 'privacy-settings-screen') {
+                        updatePrivacyDisplay();
+                    } else if (screenId === 'edit-profile-screen') {
+                        // Заполняем форму редактирования профиля текущими данными
+                        document.getElementById('edit-username').value = state.user.username;
+                        document.getElementById('edit-bio').value = state.user.bio || '';
+                        if (state.user.backgroundMusic) {
+                            document.getElementById('profile-music').value = state.user.backgroundMusic;
+                        }
+                        
+                        // Обновляем аватар если есть
+                        if (state.user.avatar) {
+                            const avatar = document.getElementById('edit-avatar-upload');
+                            avatar.innerHTML = `<img src="${state.user.avatar}" alt="Аватар пользователя">`;
+                        }
+                    }
+                    
+                    // Обновляем историю
+                    updateHistory(screenId);
+                }, 300);
+            }
+        }
+
+        // Обновление истории браузера
+        function updateHistory(screenId) {
+            if (window.history && window.history.pushState) {
+                window.history.pushState({ screen: screenId }, '', `#${screenId}`);
+            }
+        }
+
+        // Обработка навигации по истории
+        window.addEventListener('popstate', (e) => {
+            if (e.state && e.state.screen) {
+                showScreen(e.state.screen);
+            }
+        });
+
+        // Переключение панели действий
+        function toggleActionPanel() {
+            actionPanel.classList.toggle('active');
+            actionBackdrop.classList.toggle('active');
+            // Закрываем панель вложений если открыта
+            attachmentsPanel.classList.remove('active');
+        }
+
+        // Показать уведомление
+        function showToast(message, type = 'info') {
+            toast.textContent = message;
+            toast.className = 'toast';
+            
+            if (type === 'success') {
+                toast.classList.add('success');
+            } else if (type === 'error') {
+                toast.classList.add('error');
+            }
+            
+            toast.classList.add('active');
+            
+            setTimeout(() => {
+                toast.classList.remove('active');
+            }, 3000);
+        }
+
+        // Обработка регистрации
+        function handleContinue() {
+            const phoneInput = document.getElementById('phone');
+            const errorElement = document.getElementById('phone-error');
+            const phone = phoneInput.value.replace(/\D/g, '');
+            
+            // Более надежная валидация российского номера
+            const phoneRegex = /^(\+7|7|8)?[\s\-]?\(?[489][0-9]{2}\)?[\s\-]?[0-9]{3}[\s\-]?[0-9]{2}[\s\-]?[0-9]{2}$/;
+            
+            if (phoneRegex.test(phoneInput.value) && phone.length >= 11) {
+                state.user.phone = formatPhoneNumber(phone);
+                errorElement.style.display = 'none';
+                phoneInput.classList.remove('input-error');
+                showScreen('verification-screen');
+                showToast('Код отправлен на ваш номер', 'success');
+            } else {
+                errorElement.textContent = 'Введите корректный номер телефона';
+                errorElement.style.display = 'block';
+                phoneInput.classList.add('input-error');
+            }
+        }
+
+        function handleVerify() {
+            const codeInput = document.getElementById('code');
+            const errorElement = document.getElementById('code-error');
+            
+            // В реальном приложении здесь был бы запрос к серверу
+            if (codeInput.value === '123456') {
+                errorElement.style.display = 'none';
+                codeInput.classList.remove('input-error');
+                showScreen('profile-screen');
+            } else {
+                errorElement.textContent = 'Неверный код подтверждения';
+                errorElement.style.display = 'block';
+                codeInput.classList.add('input-error');
+            }
+        }
+
+        function handleResendCode() {
+            showToast('Новый код отправлен', 'success');
+        }
+
+        function handleCompleteProfile() {
+            const usernameInput = document.getElementById('username');
+            const bioInput = document.getElementById('bio');
+            const errorElement = document.getElementById('username-error');
+            
+            if (usernameInput.value.trim().length >= 2) {
+                state.user.username = usernameInput.value.trim();
+                state.user.bio = bioInput.value;
+                
+                errorElement.style.display = 'none';
+                usernameInput.classList.remove('input-error');
+                
+                saveToStorage();
+                updateMenuInfo();
+                showScreen('main-screen');
+                showToast('Профиль создан успешно!', 'success');
+            } else {
+                errorElement.textContent = 'Имя должно содержать минимум 2 символа';
+                errorElement.style.display = 'block';
+                usernameInput.classList.add('input-error');
+            }
+        }
+
+        // Форматирование телефона
+        function formatPhone(e) {
+            let input = e.target.value.replace(/\D/g, '');
+            
+            // Сохраняем позицию курсора
+            const cursorPosition = e.target.selectionStart;
+            
+            let formatted = '+7 ';
+            if (input.length > 1) {
+                input = input.substring(1); // Убираем первую цифру (7 или 8)
+            }
+            
+            if (input.length > 0) formatted += '(' + input.substring(0, 3);
+            if (input.length > 3) formatted += ') ' + input.substring(3, 6);
+            if (input.length > 6) formatted += '-' + input.substring(6, 8);
+            if (input.length > 8) formatted += '-' + input.substring(8, 10);
+            
+            e.target.value = formatted;
+            
+            // Восстанавливаем позицию курсора
+            const newCursorPosition = Math.min(cursorPosition, formatted.length);
+            e.target.setSelectionRange(newCursorPosition, newCursorPosition);
+        }
+
+        // Форматирование номера для хранения
+        function formatPhoneNumber(phone) {
+            const cleaned = phone.replace(/\D/g, '');
+            if (cleaned.startsWith('8')) {
+                return '+7' + cleaned.substring(1);
+            } else if (cleaned.startsWith('7')) {
+                return '+' + cleaned;
+            } else {
+                return '+7' + cleaned;
+            }
+        }
+
+        // Валидация кода
+        function validateCode(e) {
+            const input = e.target;
+            const errorElement = document.getElementById('code-error');
+            
+            // Разрешаем только цифры
+            input.value = input.value.replace(/\D/g, '');
+            
+            if (/^\d{0,6}$/.test(input.value)) {
+                errorElement.style.display = 'none';
+                input.classList.remove('input-error');
+            } else {
+                errorElement.textContent = 'Код должен содержать 6 цифр';
+                errorElement.style.display = 'block';
+                input.classList.add('input-error');
+            }
+        }
+
+        // Валидация имени пользователя
+        function validateUsername(e) {
+            const input = e.target;
+            const errorElement = document.getElementById('username-error');
+            
+            if (input.value.length >= 2) {
+                errorElement.style.display = 'none';
+                input.classList.remove('input-error');
+            } else {
+                errorElement.textContent = 'Имя должно содержать минимум 2 символа';
+                errorElement.style.display = 'block';
+                input.classList.add('input-error');
+            }
+        }
+
+        // Загрузка аватара
+        function handleAvatarUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                if (file.size > 5 * 1024 * 1024) { // 5MB limit
+                    showToast('Файл слишком большой. Максимальный размер: 5MB', 'error');
+                    return;
+                }
+                
+                if (!file.type.startsWith('image/')) {
+                    showToast('Пожалуйста, выберите изображение', 'error');
+                    return;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const avatar = document.getElementById('avatar-upload');
+                    avatar.innerHTML = `<img src="${event.target.result}" alt="Аватар пользователя">`;
+                    state.user.avatar = event.target.result;
+                    saveToStorage();
+                    showToast('Аватар успешно загружен', 'success');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Создание нового чата
+        function createNewChat() {
+            const chatId = 'chat-' + Date.now();
+            const chatTitle = 'Новый чат ' + (state.chats.filter(c => c.type === 'chat').length + 1);
+            
+            const newChat = {
+                id: chatId,
+                title: chatTitle,
+                type: 'chat',
+                lastMessage: 'Чат создан',
+                timestamp: new Date(),
+                unread: 0
+            };
+            
+            state.chats.unshift(newChat);
+            state.messages[chatId] = [
+                {
+                    id: Date.now(),
+                    sender: 'inspira-bot',
+                    text: 'Добро пожаловать в Inspira! Этот чат создан для вашего удобства.',
+                    timestamp: new Date(),
+                    isOutgoing: false
+                }
+            ];
+            
+            saveToStorage();
+            renderChats();
+            state.currentChat = chatId;
+            showScreen('chat-screen', chatTitle);
+        }
+
+        // Отправка сообщения
+        function sendMessage() {
+            const input = document.getElementById('message-input');
+            const messageText = input.value.trim();
+            
+            if (messageText && state.currentChat) {
+                // Создаем сообщение
+                const message = {
+                    id: Date.now(),
+                    sender: 'user',
+                    text: messageText,
+                    timestamp: new Date(),
+                    isOutgoing: true
+                };
+                
+                // Добавляем в state
+                if (!state.messages[state.currentChat]) {
+                    state.messages[state.currentChat] = [];
+                }
+                state.messages[state.currentChat].push(message);
+                
+                // Обновляем последнее сообщение в чате
+                const chat = state.chats.find(c => c.id === state.currentChat);
+                if (chat) {
+                    chat.lastMessage = messageText;
+                    chat.timestamp = new Date();
+                }
+                
+                // Рендерим и очищаем input
+                renderMessage(message);
+                input.value = '';
+                
+                // Прокручиваем вниз
+                const messagesContainer = document.getElementById('chat-messages');
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                
+                // Сохраняем состояние
+                saveToStorage();
+                
+                // Имитация ответа (только для не-бот чатов)
+                if (!state.currentChat.includes('inspira-bot')) {
+                    setTimeout(() => {
+                        const responses = [
+                            'Интересно! Расскажите подробнее.',
+                            'Спасибо за сообщение!',
+                            'Как ваши дела?',
+                            'Отличная мысль!',
+                            'Продолжайте в том же духе!'
+                        ];
+                        const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                        
+                        const botMessage = {
+                            id: Date.now() + 1,
+                            sender: 'bot',
+                            text: randomResponse,
+                            timestamp: new Date(),
+                            isOutgoing: false
+                        };
+                        
+                        state.messages[state.currentChat].push(botMessage);
+                        renderMessage(botMessage);
+                        
+                        // Обновляем последнее сообщение
+                        if (chat) {
+                            chat.lastMessage = randomResponse;
+                            chat.timestamp = new Date();
+                        }
+                        
+                        saveToStorage();
+                        renderChats();
+                    }, 1000 + Math.random() * 2000);
+                }
+            }
+        }
+
+        // Рендер сообщений
+        function renderMessages() {
+            const container = document.getElementById('chat-messages');
+            container.innerHTML = '';
+            
+            if (state.currentChat && state.messages[state.currentChat]) {
+                state.messages[state.currentChat].forEach(message => {
+                    renderMessage(message);
+                });
+            }
+            
+            // Прокручиваем вниз
+            setTimeout(() => {
+                container.scrollTop = container.scrollHeight;
+            }, 100);
+        }
+
+        // Рендер одного сообщения (без XSS)
+        function renderMessage(message) {
+            const container = document.getElementById('chat-messages');
+            const messageElement = document.createElement('div');
+            
+            // Экранирование HTML для безопасности
+            const safeText = message.text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#x27;');
+            
+            messageElement.className = `message ${message.isOutgoing ? 'outgoing' : 'incoming'}`;
+            messageElement.innerHTML = `
+                <div class="message-text">${safeText}</div>
+                <div class="message-time">${formatTime(message.timestamp)}</div>
+            `;
+            
+            container.appendChild(messageElement);
+            
+            // CSS анимация
+            messageElement.style.animation = 'messageAppear 0.3s ease-out';
+        }
+
+        // Рендер списка чатов
+        function renderChats() {
+            const container = document.getElementById('chats-list');
+            const emptyState = document.getElementById('empty-chats');
+            
+            if (state.chats.length === 0) {
+                container.innerHTML = '';
+                emptyState.style.display = 'flex';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            container.innerHTML = '';
+            
+            // Сортируем чаты по времени (новые сверху)
+            const sortedChats = [...state.chats].sort((a, b) => 
+                new Date(b.timestamp) - new Date(a.timestamp)
+            );
+            
+            sortedChats.forEach(chat => {
+                const chatElement = document.createElement('div');
+                chatElement.className = 'list-card';
+                chatElement.innerHTML = `
+                    <button class="list-item" data-chat-id="${chat.id}">
+                        <div class="avatar-small">
+                            <i class="fas ${chat.type === 'group' ? 'fa-users' : chat.type === 'channel' ? 'fa-broadcast-tower' : 'fa-user'}" style="color: var(--primary);"></i>
+                        </div>
+                        <div class="list-content">
+                            <div class="list-title">${escapeHtml(chat.title)}</div>
+                            <div class="list-description">${escapeHtml(chat.lastMessage)}</div>
+                        </div>
+                        <div class="list-right-element">
+                            ${formatTime(chat.timestamp)}
+                        </div>
+                    </button>
+                `;
+                
+                container.appendChild(chatElement);
+                
+                // Обработчик клика по чату
+                const chatButton = chatElement.querySelector('.list-item');
+                chatButton.addEventListener('click', () => {
+                    state.currentChat = chat.id;
+                    showScreen('chat-screen', chat.title);
+                });
+            });
+        }
+
+        // Экранирование HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Поиск
+        function performSearch(query) {
+            const resultsContainer = document.getElementById('search-results');
+            
+            if (!query.trim()) {
+                resultsContainer.innerHTML = '';
+                return;
+            }
+            
+            const lowerQuery = query.toLowerCase();
+            const results = [];
+            
+            // Поиск по чатам
+            state.chats.forEach(chat => {
+                if (chat.title.toLowerCase().includes(lowerQuery) || 
+                    chat.lastMessage.toLowerCase().includes(lowerQuery)) {
+                    results.push({
+                        type: 'chat',
+                        title: chat.title,
+                        description: chat.lastMessage,
+                        id: chat.id
+                    });
+                }
+            });
+            
+            // Поиск по сообщениям
+            Object.keys(state.messages).forEach(chatId => {
+                const chatMessages = state.messages[chatId];
+                const chat = state.chats.find(c => c.id === chatId);
+                
+                if (chat) {
+                    chatMessages.forEach(message => {
+                        if (message.text.toLowerCase().includes(lowerQuery)) {
+                            results.push({
+                                type: 'message',
+                                title: `Сообщение в "${chat.title}"`,
+                                description: message.text,
+                                id: message.id,
+                                chatId: chatId
+                            });
+                        }
+                    });
+                }
+            });
+            
+            // Рендер результатов
+            if (results.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div class="empty-state" style="height: auto; padding: 40px 20px;">
+                        <i class="fas fa-search"></i>
+                        <p>Ничего не найдено</p>
+                    </div>
+                `;
+            } else {
+                resultsContainer.innerHTML = `
+                    <div class="list-card">
+                        ${results.map(result => `
+                            <button class="list-item" data-result-type="${result.type}" data-result-id="${result.id}" data-chat-id="${result.chatId || ''}">
+                                <div class="icon-bg ${result.type === 'chat' ? 'bg-blue' : 'bg-green'}">
+                                    <i class="fas ${result.type === 'chat' ? 'fa-comment' : 'fa-comment-dots'}"></i>
+                                </div>
+                                <div class="list-content">
+                                    <div class="list-title">${escapeHtml(result.title)}</div>
+                                    <div class="list-description">${escapeHtml(result.description)}</div>
+                                </div>
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+                
+                // Обработчики для результатов поиска
+                resultsContainer.querySelectorAll('.list-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        const type = item.getAttribute('data-result-type');
+                        const id = item.getAttribute('data-result-id');
+                        const chatId = item.getAttribute('data-chat-id');
+                        
+                        if (type === 'chat') {
+                            state.currentChat = id;
+                            const chat = state.chats.find(c => c.id === id);
+                            if (chat && chat.title) {
+                                showScreen('chat-screen', chat.title);
+                            } else {
+                                showScreen('chat-screen', 'Чат');
+                            }
+                        } else if (type === 'message') {
+                            state.currentChat = chatId;
+                            const chat = state.chats.find(c => c.id === chatId);
+                            if (chat && chat.title) {
+                                showScreen('chat-screen', chat.title);
+                            } else {
+                                showScreen('chat-screen', 'Чат');
+                            }
+                        }
+                    });
+                });
+            }
+        }
+
+        // Обновление информации в меню
+        function updateMenuInfo() {
+            document.getElementById('menu-username').textContent = state.user.username;
+            document.getElementById('menu-phone').textContent = state.user.phone;
+            
+            // Обновляем аватар в меню если есть
+            if (state.user.avatar) {
+                const menuAvatar = document.querySelector('#profile-menu .avatar-small');
+                if (menuAvatar) {
+                    menuAvatar.innerHTML = `<img src="${state.user.avatar}" alt="Аватар пользователя" style="width: 100%; height: 100%; object-fit: cover;">`;
+                }
+            }
+        }
+
+        // Выход из аккаунта
+        function handleLogout() {
+            if (confirm('Вы уверены, что хотите выйти?')) {
+                // Сохраняем тему, но сбрасываем остальное
+                const currentTheme = state.theme;
+                
+                // Сбрасываем состояние
+                Object.assign(state, {
+                    currentScreen: 'registration-screen',
+                    user: {
+                        phone: '',
+                        username: 'Пользователь',
+                        bio: '',
+                        avatar: null,
+                        privacy: {
+                            lastSeen: 'everybody',
+                            phone: 'nobody',
+                            photo: 'everybody',
+                            calls: 'everybody',
+                            hidePhone: false,
+                            twoFactor: false
+                        }
+                    },
+                    chats: [],
+                    contacts: [],
+                    currentChat: null,
+                    theme: currentTheme,
+                    messages: {},
+                    currentPrivacySetting: null
+                });
+                
+                // Инициализируем демо-данные
+                initDemoData();
+                
+                // Показываем экран регистрации
+                showScreen('registration-screen');
+                showToast('Вы вышли из аккаунта', 'info');
+            }
+        }
+
+        // Переключение темы
+        function toggleTheme() {
+            state.theme = state.theme === 'light' ? 'dark' : 'light';
+            applyTheme();
+            saveToStorage();
+            showToast(`Тема изменена на ${state.theme === 'light' ? 'светлую' : 'тёмную'}`, 'success');
+        }
+
+        function applyTheme() {
+            document.documentElement.setAttribute('data-theme', state.theme);
+            const themeIcon = document.querySelector('#theme-toggle i');
+            themeIcon.className = state.theme === 'light' ? 'fas fa-moon' : 'fas fa-sun';
+        }
+
+        // Форматирование времени
+        function formatTime(date) {
+            if (!date) return '';
+            
+            if (!(date instanceof Date)) {
+                date = new Date(date);
+            }
+            
+            const now = new Date();
+            const diff = now - date;
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(diff / 3600000);
+            const days = Math.floor(diff / 86400000);
+            
+            if (minutes < 1) return 'только что';
+            if (minutes < 60) return `${minutes} мин`;
+            if (hours < 24) return `${hours} ч`;
+            if (days < 7) return `${days} д`;
+            
+            return date.toLocaleDateString('ru-RU', {
+                day: 'numeric',
+                month: 'short'
+            });
+        }
+
+        // Сохранение в localStorage с обработкой ошибок
+        function saveToStorage() {
+            try {
+                // Конвертируем Date в строки для сериализации
+                const stateToSave = {
+                    ...state,
+                    chats: state.chats.map(chat => ({
+                        ...chat,
+                        timestamp: chat.timestamp instanceof Date ? chat.timestamp.toISOString() : chat.timestamp
+                    })),
+                    messages: Object.keys(state.messages).reduce((acc, chatId) => {
+                        acc[chatId] = state.messages[chatId].map(msg => ({
+                            ...msg,
+                            timestamp: msg.timestamp instanceof Date ? msg.timestamp.toISOString() : msg.timestamp
+                        }));
+                        return acc;
+                    }, {})
+                };
+                
+                localStorage.setItem('inspira-state', JSON.stringify(stateToSave));
+            } catch (error) {
+                console.error('Ошибка сохранения:', error);
+                showToast('Ошибка сохранения данных', 'error');
+            }
+        }
+
+        // Загрузка из localStorage с обработкой ошибок
+        function loadFromStorage() {
+            try {
+                const saved = localStorage.getItem('inspira-state');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    
+                    // Восстанавливаем Date объекты
+                    parsed.chats = parsed.chats.map(chat => ({
+                        ...chat,
+                        timestamp: new Date(chat.timestamp)
+                    }));
+                    
+                    parsed.messages = Object.keys(parsed.messages || {}).reduce((acc, chatId) => {
+                        acc[chatId] = (parsed.messages[chatId] || []).map(msg => ({
+                            ...msg,
+                            timestamp: new Date(msg.timestamp)
+                        }));
+                        return acc;
+                    }, {});
+                    
+                    Object.assign(state, parsed);
+                    
+                    // Обновляем интерфейс
+                    updateMenuInfo();
+                    updatePrivacyDisplay();
+                    if (state.currentScreen && state.currentScreen !== 'registration-screen') {
+                        showScreen(state.currentScreen);
+                    }
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки:', error);
+                localStorage.removeItem('inspira-state');
+                showToast('Ошибка загрузки данных', 'error');
+            }
+        }
+
+        // Инициализация истории при загрузке
+        window.addEventListener('load', () => {
+            updateHistory(state.currentScreen);
+        });
+    </script>
+</body>
+</html>
